@@ -1,0 +1,12 @@
+# For an OpenCode config folder kept in Git: copy to <config directory>/.gitignore.
+# Keeps credentials, logs and installed packages out of the repository.
+auth.json
+# The service's port and the password it generated for its clients.
+service-local.json
+logs/
+*.log
+node_modules/
+*.tmp
+*.bak-*
+__pycache__/
+*.pyc

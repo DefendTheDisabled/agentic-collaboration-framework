@@ -1,0 +1,48 @@
+name: Behaviour report
+description: An agent acted wrongly because of ACF's text (system protocols, a role prompt, a skill, onboarding). Lead with what it did and what the text should have led it to do.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Quote only the lines needed. Remove credentials, usernames and home paths, private project names, state or session IDs, and anything from your own work the problem doesn't need. If the text itself is wrong (a false fact, a broken link, a contradiction), a short issue saying where is enough.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened
+      description: What the agent did, and what the text says or implies it should have done. Quote the passage and say where it lives.
+    validations:
+      required: true
+
+  - type: textarea
+    id: given
+    attributes:
+      label: What the agent was given
+      description: Its role, the skills or prompts loaded, the model and provider, and anything else in its context that bears on the action.
+    validations:
+      required: true
+
+  - type: textarea
+    id: rate
+    attributes:
+      label: How often
+      description: The runs and models you tried and the outcome of each. A rate (for example 3 of 5 runs on one model, 0 of 5 on another) tells us whether the text is at fault.
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Hub release tag or commit; acf-opencode release; components involved, with versions.
+    validations:
+      required: true
+
+  - type: textarea
+    id: excerpt
+    attributes:
+      label: Excerpt of one failure
+      description: Screened, as short as shows it.
+      render: text
+    validations:
+      required: false

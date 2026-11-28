@@ -1,0 +1,48 @@
+name: Bug report
+description: Something in the hub does not work as documented, such as setup, the configuration template, onboarding or a skill that fails to load. For an agent acting wrongly because of ACF's text, use Behaviour report.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Problems with acf-opencode, ICM, ISC or SAMS go to their own repositories. Remove keys, tokens, usernames, home paths and private project names before posting.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened
+      description: One or two sentences, then what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions and setup
+      description: Hub release tag or commit; acf-opencode release; operating system and Bun version; model and provider; settings that differ from the release defaults.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction
+      description: The fewest steps that show it. If you can't reproduce it, say how often it happened and under what conditions.
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: The error or relevant log lines, screened.
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: checked
+    attributes:
+      label: What you checked
+      description: Anything you tried that narrows the cause.
+    validations:
+      required: false

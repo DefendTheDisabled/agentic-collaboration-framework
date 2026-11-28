@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security report
+    url: https://github.com/DefendTheDisabled/agentic-collaboration-framework/security/advisories/new
+    about: Never in a public issue or pull request. Report it privately here, through GitHub's private vulnerability reporting, or by email to defendthedisabled@gmail.com, as CONTRIBUTING.md 2 describes.
+  - name: acf-opencode, ICM, ISC or SAMS
+    url: https://github.com/DefendTheDisabled/agentic-collaboration-framework#the-acf-family
+    about: Each part has its own repository, linked from the hub's README.
+  - name: How to contribute
+    url: https://github.com/DefendTheDisabled/agentic-collaboration-framework/blob/main/CONTRIBUTING.md
+    about: What we support, what goes where, and what an issue or pull request carries.

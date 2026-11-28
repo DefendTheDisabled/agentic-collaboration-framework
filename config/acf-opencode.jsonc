@@ -1,0 +1,299 @@
+// ACF's configuration for acf-opencode (Agentic Collaboration Framework for OpenCode).
+//
+// Merge it into the config file in your OpenCode config folder (the `debug paths` command shows it); INSTALL.md
+// walks through it. Replace every value in <angle brackets>. Model references are "provider/model#variant" (the
+// #variant part is optional); the `models` command lists the models your providers serve.
+//
+// One home per setting: the OpenCode settings (permissions, retry, experimental and the plugins list) are copied
+// unchanged from acf-opencode's own example configuration at the release this hub was tested on, with the ACF
+// plugin added to the plugins list and the credential-file denies to the end of the permissions list. The roles and
+// the instructions line are this hub's. Relative paths ({file:...}
+// and ./acf-plugin) resolve against the folder that holds this config file; if it lives elsewhere, make them absolute.
+//
+// There is no "$schema" line: OpenCode's published schema does not describe ACF's added keys.
+{
+  "default_agent": "principal",
+
+  // For projects in a local folder, agents are asked before checked calls reach folders outside the project, except
+  // folders allowed below. The file tools are checked, and in the shell the working directory, cd targets and a fixed
+  // list of file commands; a redirect target or a path given to another program is not checked. Read-only file
+  // access under the system temp folder is not asked about, though a Deny rule for a path there still refuses it and
+  // the tool's own permissions still apply. Under the system temp folder, the first write outside both the project
+  // and OpenCode's temp folder is refused once, with guidance, and retrying the same path follows these rules (see
+  // ACF-CHANGES.md in the acf-opencode repository, Shells and working folders). The last matching rule applies.
+  // Permission rules are approvals for the tools OpenCode recognizes, not a sandbox.
+  "permissions": [
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+    // OpenCode's own temp folder: replace the placeholder with the path `debug paths` prints as tmp, keep the /**
+    // suffix, and use forward slashes on Windows. Omit this rule if that path contains a literal * or ?, or a literal
+    // backslash on Linux or macOS.
+    { "action": "external_directory", "resource": "<OpenCode temp folder>/**", "effect": "allow" },
+    // Optional: a folder agents may use without asking.
+    // { "action": "external_directory", "resource": "<path to an agent work folder>/**", "effect": "allow" },
+    // ACF: agents' file tools may not read or edit the two credential files: service-local.json holds the service's
+    // client password and auth.json the provider credentials. Keep these rules last: the last matching rule applies,
+    // and each ACF role ends its own permissions with them. A search or a shell command can still show a file's
+    // contents; permission rules are not a sandbox.
+    { "action": "read", "resource": "service-local.json", "effect": "deny" },
+    { "action": "read", "resource": "*/service-local.json", "effect": "deny" },
+    { "action": "read", "resource": "auth.json", "effect": "deny" },
+    { "action": "read", "resource": "*/auth.json", "effect": "deny" },
+    { "action": "edit", "resource": "service-local.json", "effect": "deny" },
+    { "action": "edit", "resource": "*/service-local.json", "effect": "deny" },
+    { "action": "edit", "resource": "auth.json", "effect": "deny" },
+    { "action": "edit", "resource": "*/auth.json", "effect": "deny" },
+  ],
+
+  // Persistent retry is on by default: provider outage failures are retried with exponential backoff, nominal waits
+  // from 2 to 256 seconds. Retrying stops after eight retries in one outage, or at the next failure once this much
+  // failing time has passed: 15 minutes (900000 milliseconds) here, 3 hours if unset. It is not a wall-clock limit,
+  // and usage-limit waits marked with the "x-opencode-retry: limit" header, a mark meant to be set by a provider
+  // plugin, are not counted (OpenCode does not check who set it; see Known limits in ACF-CHANGES.md).
+  // "persistent": false restores OpenCode's standard retry policy.
+  "retry": { "give_up_after": 900000 },
+
+  // An unanswered tool permission request expires after this many minutes.
+  "permission_timeout": 10,
+
+  // A rejected permission request or dismissed question no longer ends the agent's turn: the agent continues,
+  // with your reason when you give one.
+  "continue_loop_on_deny": true,
+
+  // Top-level sessions on the same background service can message and task each other. While Interlink is on, input
+  // that reaches a session over HTTP (your terminal, a script, another program) is labelled with where it came from;
+  // add "marker": false to turn the label off. "user_tasks" lets the Principal role send you User Tasks, requests to
+  // review one of its messages, which every window lists; it goes with the "@user" rule in the Principal role below.
+  "interlink": { "enabled": true, "user_tasks": true },
+  // Optional:
+  // A separate folder for agents' working files.
+  // "work_dir": "<path to an agent work folder>",
+  // While an agent waits on a subagent, re-sends its last eligible request with a short ping to keep a one-hour
+  // prompt cache warm. Each hold is a real request, billed or counted against usage limits, and may miss. Holds
+  // require OpenCode's native HTTP transport with explicit cache breakpoints whose TTLs exceed the hold interval;
+  // five-minute breakpoints do not qualify at the default interval. To request a one-hour TTL on supported
+  // breakpoints, set "settings": { "cache": { "ttl": "1h" } } on the provider's entry in the top-level "providers"
+  // map. The anthropic provider on Anthropic Messages needs no separate opt-in; other providers (Claude on Vertex,
+  // Bedrock, OpenRouter, Anthropic-compatible gateways) also need their own entry inside this cache_hold block, for
+  // example "providers": { "amazon-bedrock": { "enabled": true } } next to "enabled". agents.<name>.cache_hold
+  // overrides it per agent.
+  // OpenAI requests are not held; support for caches without explicit breakpoints is planned.
+  // "cache_hold": { "enabled": true, "interval_seconds": 3000, "max_holds": 3 },
+  // When a listed model's response is blocked by the provider's content filter, retry it, then continue on the
+  // fallback model.
+  // "content_filter_fallback": {
+  //   "models": { "anthropic/<model>": "anthropic/<fallback model>" },
+  //   "repeat": 4,
+  //   "window_seconds": 600,
+  // },
+
+  "experimental": {
+    // How deep subagents may nest.
+    "subagent_depth": 5,
+    // The to-do list tool (todowrite), which agents use to track multi-step work; OpenCode leaves it off.
+    "todo": true,
+    // Optional: replaces the built-in list of OpenAI model IDs eligible for per-conversation Fast requests; [] turns
+    // Fast off.
+    // "fast_models": ["<OpenAI model id>"],
+  },
+
+  // ACF's plugins (ICM for context management, SAMS for state, ISC for coordination) have their own repositories;
+  // the acf-opencode README lists them. For an installable plugin, use the acf-opencode release named in its README.
+  // The ACF plugin, installed as acf-plugin/ beside this file: it tells the Principal when the global AGENTS.md lacks an
+  // installation section, and warns if acf-system.md's title is absent from the assembled system instructions. A
+  // relative path resolves against the folder of the config file that names it.
+  "plugins": ["./acf-plugin"],
+
+  // ACF's protocols, loaded into every agent's system prompt, plugin-registered agents included. Use the absolute
+  // path: a relative instructions path is searched for upward from the session's directory, not in this folder, and a
+  // path that matches nothing is skipped without an error.
+  "instructions": ["<config directory>/acf-system.md"],
+
+  // ACF's roles. The first model profile is the agent's default model; a delegating agent picks another by its
+  // alias, for example one from another model family for review. One profile per agent is enough to begin: delete
+  // the lines for a provider you do not use. Aliases are yours to choose (lower case, up to 32 characters, unique
+  // per agent). The effort variant goes inside "model" ("#<variant>"); a separate "variant" key is ignored.
+  //
+  // Each role's prompt sections for particular models (<acf-model ids="..."> in prompts/roles/) reach only the
+  // models they list by exact provider/model ID; INSTALL.md, step 4, says how to match them to your models.
+  //
+  // Every role but acf-explorer edits files, runs shell commands, and fetches and searches the web without asking.
+  // acf-explorer allows only shell of these, and denies edit, webfetch and websearch. These are ACF's defaults for
+  // working agents; the user confirms them at install and sets a rule to "ask" for an action they want to approve. A
+  // role's own permissions are checked after the top-level list, so a top-level deny or ask is overridden in a role
+  // whose own list later allows the same action. To keep one, repeat it in that role only, after the allow and before
+  // the credential-file denies, keeping an ordered group of rules together; never add it after a stronger rule, such
+  // as acf-explorer's denies (INSTALL.md, step 4, The roles' own permissions). A served model's model_permissions are
+  // checked after the role's whole list: a rule carried from them stays under that exact model, and a model list with
+  // a rule other than a deny for read or edit, or for an action pattern covering them, ends with the credential-file
+  // denies (INSTALL.md, step 4, How to merge).
+  "agents": {
+    "principal": {
+      "description": "Principal. Lead agent for complex analysis, strategic decisions, and sophisticated synthesis.",
+      "mode": "primary",
+      "model_profiles": [
+        { "alias": "claude", "model": "anthropic/<Claude model>#<variant>" },
+        { "alias": "gpt", "model": "openai/<GPT model>#<variant>" },
+      ],
+      "system": "{file:prompts/roles/principal.md}",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "allow" },
+        { "action": "edit", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "allow" },
+        { "action": "webfetch", "resource": "*", "effect": "allow" },
+        { "action": "websearch", "resource": "*", "effect": "allow" },
+        // Interlink: Principals may message and task other Principals' sessions on the same background service.
+        { "action": "interlink", "resource": "principal", "effect": "allow" },
+        { "action": "interlink", "resource": "principal#*", "effect": "allow" },
+        // User Tasks: lets the Principal send you a User Task, as acf-opencode's example configuration does
+        // (with "interlink": { "user_tasks": true }). Remove this rule if you turn `user_tasks` off.
+        { "action": "interlink", "resource": "@user", "effect": "allow" },
+        // Keep last: the credential-file denies (see the top-level permissions list).
+        { "action": "read", "resource": "service-local.json", "effect": "deny" },
+        { "action": "read", "resource": "*/service-local.json", "effect": "deny" },
+        { "action": "read", "resource": "auth.json", "effect": "deny" },
+        { "action": "read", "resource": "*/auth.json", "effect": "deny" },
+        { "action": "edit", "resource": "service-local.json", "effect": "deny" },
+        { "action": "edit", "resource": "*/service-local.json", "effect": "deny" },
+        { "action": "edit", "resource": "auth.json", "effect": "deny" },
+        { "action": "edit", "resource": "*/auth.json", "effect": "deny" },
+      ],
+    },
+    "partner": {
+      "description": "Partner. Senior substantive-work support under Principal - executes complex research, analysis, and deliverables, and can orchestrate Associates, Assistants, ACF-Explorer, and state agents within delegated scope. Returns synthesis for Principal integration.",
+      "mode": "subagent",
+      "model_profiles": [
+        { "alias": "claude", "model": "anthropic/<Claude model>#<variant>" },
+        { "alias": "gpt", "model": "openai/<GPT model>#<variant>" },
+      ],
+      // Fresh subagents a partner may start per turn while it runs as a subagent: a brake on runaways only.
+      "task_budget": 100,
+      "system": "{file:prompts/roles/partner.md}",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "assistant", "effect": "allow" },
+        { "action": "subagent", "resource": "associate", "effect": "allow" },
+        { "action": "subagent", "resource": "associate-fresh", "effect": "allow" },
+        { "action": "subagent", "resource": "acf-explorer", "effect": "allow" },
+        // Present only when a state system registers it (SAMS does).
+        { "action": "subagent", "resource": "state-manager", "effect": "allow" },
+        { "action": "edit", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "allow" },
+        { "action": "webfetch", "resource": "*", "effect": "allow" },
+        { "action": "websearch", "resource": "*", "effect": "allow" },
+        // Keep last: the credential-file denies (see the top-level permissions list).
+        { "action": "read", "resource": "service-local.json", "effect": "deny" },
+        { "action": "read", "resource": "*/service-local.json", "effect": "deny" },
+        { "action": "read", "resource": "auth.json", "effect": "deny" },
+        { "action": "read", "resource": "*/auth.json", "effect": "deny" },
+        { "action": "edit", "resource": "service-local.json", "effect": "deny" },
+        { "action": "edit", "resource": "*/service-local.json", "effect": "deny" },
+        { "action": "edit", "resource": "auth.json", "effect": "deny" },
+        { "action": "edit", "resource": "*/auth.json", "effect": "deny" },
+      ],
+    },
+    "associate": {
+      "description": "Adaptive analytical collaborator for research, critique, perspective synthesis, and iterative refinement",
+      "mode": "subagent",
+      "model_profiles": [
+        { "alias": "claude", "model": "anthropic/<Claude model>#<variant>" },
+        { "alias": "gpt", "model": "openai/<GPT model>#<variant>" },
+      ],
+      "system": "{file:prompts/roles/associate.md}",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "edit", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "allow" },
+        { "action": "webfetch", "resource": "*", "effect": "allow" },
+        { "action": "websearch", "resource": "*", "effect": "allow" },
+        // Keep last: the credential-file denies (see the top-level permissions list).
+        { "action": "read", "resource": "service-local.json", "effect": "deny" },
+        { "action": "read", "resource": "*/service-local.json", "effect": "deny" },
+        { "action": "read", "resource": "auth.json", "effect": "deny" },
+        { "action": "read", "resource": "*/auth.json", "effect": "deny" },
+        { "action": "edit", "resource": "service-local.json", "effect": "deny" },
+        { "action": "edit", "resource": "*/service-local.json", "effect": "deny" },
+        { "action": "edit", "resource": "auth.json", "effect": "deny" },
+        { "action": "edit", "resource": "*/auth.json", "effect": "deny" },
+      ],
+      // Per-model permission rules add to the role's rules for one model only, checked after the role's whole list,
+      // for example to keep a tool from a model that misuses it (a list with a rule other than a deny for read or edit
+      // ends with the credential-file denies):
+      // "model_permissions": {
+      //   "<provider>/<model>": [{ "action": "<tool name>", "resource": "*", "effect": "deny" }],
+      // },
+    },
+    "assistant": {
+      "description": "Lower-complexity task execution.",
+      "mode": "subagent",
+      "model_profiles": [{ "alias": "fast", "model": "<provider>/<smaller model>#<variant>" }],
+      "system": "{file:prompts/roles/assistant.md}",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "edit", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "allow" },
+        { "action": "webfetch", "resource": "*", "effect": "allow" },
+        { "action": "websearch", "resource": "*", "effect": "allow" },
+        // Keep last: the credential-file denies (see the top-level permissions list).
+        { "action": "read", "resource": "service-local.json", "effect": "deny" },
+        { "action": "read", "resource": "*/service-local.json", "effect": "deny" },
+        { "action": "read", "resource": "auth.json", "effect": "deny" },
+        { "action": "read", "resource": "*/auth.json", "effect": "deny" },
+        { "action": "edit", "resource": "service-local.json", "effect": "deny" },
+        { "action": "edit", "resource": "*/service-local.json", "effect": "deny" },
+        { "action": "edit", "resource": "auth.json", "effect": "deny" },
+        { "action": "edit", "resource": "*/auth.json", "effect": "deny" },
+      ],
+    },
+    "associate-fresh": {
+      "description": "Fresh-perspective Associate without persistent project context. Use when unanchored analysis is needed.",
+      "mode": "subagent",
+      "model_profiles": [
+        { "alias": "claude", "model": "anthropic/<Claude model>#<variant>" },
+        { "alias": "gpt", "model": "openai/<GPT model>#<variant>" },
+      ],
+      "system": "{file:prompts/base/generic.md}\n\n{file:prompts/roles/associate-fresh.md}",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "edit", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "allow" },
+        { "action": "webfetch", "resource": "*", "effect": "allow" },
+        { "action": "websearch", "resource": "*", "effect": "allow" },
+        // Keep last: the credential-file denies (see the top-level permissions list).
+        { "action": "read", "resource": "service-local.json", "effect": "deny" },
+        { "action": "read", "resource": "*/service-local.json", "effect": "deny" },
+        { "action": "read", "resource": "auth.json", "effect": "deny" },
+        { "action": "read", "resource": "*/auth.json", "effect": "deny" },
+        { "action": "edit", "resource": "service-local.json", "effect": "deny" },
+        { "action": "edit", "resource": "*/service-local.json", "effect": "deny" },
+        { "action": "edit", "resource": "auth.json", "effect": "deny" },
+        { "action": "edit", "resource": "*/auth.json", "effect": "deny" },
+      ],
+    },
+    "acf-explorer": {
+      "description": "ACF file discovery agent. Fast, efficient codebase exploration with project context.",
+      "mode": "subagent",
+      "model_profiles": [{ "alias": "fast", "model": "<provider>/<fast model>#<variant>" }],
+      "system": "{file:prompts/base/generic.md}\n\n{file:prompts/roles/acf-explorer.md}",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "allow" },
+        { "action": "webfetch", "resource": "*", "effect": "deny" },
+        // A search sends the agent's query, which can carry project code or names, to the search provider.
+        { "action": "websearch", "resource": "*", "effect": "deny" },
+        // Keep last: the credential-file denies (see the top-level permissions list).
+        { "action": "read", "resource": "service-local.json", "effect": "deny" },
+        { "action": "read", "resource": "*/service-local.json", "effect": "deny" },
+        { "action": "read", "resource": "auth.json", "effect": "deny" },
+        { "action": "read", "resource": "*/auth.json", "effect": "deny" },
+        { "action": "edit", "resource": "service-local.json", "effect": "deny" },
+        { "action": "edit", "resource": "*/service-local.json", "effect": "deny" },
+        { "action": "edit", "resource": "auth.json", "effect": "deny" },
+        { "action": "edit", "resource": "*/auth.json", "effect": "deny" },
+      ],
+    },
+    // Keep OpenCode's built-in subagents out of the roster, so they cannot bypass ACF's roles.
+    "explore": { "disabled": true },
+    "general": { "disabled": true },
+  },
+}
