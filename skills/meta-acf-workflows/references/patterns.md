@@ -363,7 +363,7 @@ Phase 5: Verification
 
 **Why it fails**: No synthesis happening. Subagent outputs aren't integrated. Working-model doesn't develop.
 
-**Remedy**: Principal must reserve substantive synthesis work. Delegate heavy lifting, not thinking.
+**Remedy**: Keep the synthesis that spans what you delegated.
 
 ### Anti-Pattern: Parallel Chaos
 
@@ -407,11 +407,11 @@ Phase 5: Verification
 
 ### Anti-Pattern: Delegating with Stale State
 
-**Symptom**: Subagent reads project-state.md but it reflects understanding from three cycles ago. Subagent operates on outdated context.
+**Symptom**: Subagent works from persisted state that reflects understanding from three cycles ago. Subagent operates on outdated context.
 
-**Why it fails**: A2A doesn't transfer your mental state. project-state.md IS the shared context. If it's stale, subagent is grounded in old understanding.
+**Why it fails**: A2A transfers the prompt, not your context. A subagent that relies on stale state, with nothing newer in its brief, may start from an outdated premise.
 
-**Remedy**: Update-then-delegate protocol. Before delegating tasks requiring current context, persist your working-model updates first.
+**Remedy**: Update-then-delegate protocol. Before delegating tasks requiring current context, persist your working-model updates first, or carry them in the brief.
 
 ---
 
@@ -440,7 +440,7 @@ These patterns are **starting points**, not prescriptions. Adapt them to your sp
 
 ### Before Delegating
 
-1. **Is project-state.md current?** If not, update it first (update-then-delegate)
+1. **Is the state the subagent will read current?** If not, update it first (update-then-delegate), or put the current understanding in the brief
 2. **What context does subagent need?** Share your accumulated understanding
 3. **What does "good" look like?** Define success criteria clearly
 4. **Why this agent?** Match task characteristics to agent strengths
@@ -455,7 +455,6 @@ These patterns are **starting points**, not prescriptions. Adapt them to your sp
 ### Remember
 
 - A2A transfers the prompt, not your context window
-- project-state.md is the bridge between agents
 - Empowerment through context beats under-specified tasks
 - Cross-model verification catches systematic blind spots
 - The goal is distilled, accurate data for Principal synthesis

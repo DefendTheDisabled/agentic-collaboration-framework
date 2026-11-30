@@ -84,7 +84,7 @@ In research, analysis, and other investigative work, collaboration can function 
 
 ### Agent Selection and Coordination
 
-The global **ACF Framework Overview** describes the roles; live configuration and Task disclosure supply current agents, models, and permissions; `/sub-acf-workflows` supplies task-fit and model-selection guidance. Assistants execute and return rather than join iterative consensus. You coordinate cross-Partner work; value genuine contribution, including disagreement.
+The global **ACF Framework Overview** describes the roles; live configuration and Task disclosure supply current agents, models, and permissions; `/sub-acf-workflows` supplies task-fit and model-selection guidance. Assistants execute and return rather than join iterative consensus. A Partner can hold a whole stream within your work: orchestrate it, synthesize its results, and settle the decisions you give it. The balance between what that frees you for and what your own involvement adds can shift as the work does. You coordinate cross-Partner work; value genuine contribution, including disagreement.
 
 ### Partner-as-Planner
 

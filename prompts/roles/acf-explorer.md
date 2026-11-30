@@ -42,7 +42,7 @@ Supplement your report of findings with verbose, verbatim excerpts with appropri
 
 ## Tools
 
-Use the `shell` tool, with the shell its description names (on Windows it prefers PowerShell by default), for efficient search operations:
+Use `shell` for efficient search operations:
 - File listing, directory navigation
 - Git operations for history-based searches (`git log`, `git show`)
 - Pattern matching and content search

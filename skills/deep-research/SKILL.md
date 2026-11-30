@@ -136,9 +136,9 @@ Relay files are structurally necessary — cross-referencing requires agents to 
 
 | Source Type | Tools | Best For |
 |------------|-------|----------|
-| Web (current) | `websearch`, `webfetch` | News, announcements, current state |
+| Web (current) | `websearch`, `webfetch`; Exa's `web_search_exa` where configured | News, announcements, current state |
 | Documentation | The Context7 MCP server's tools (`context7_*`), if installed; otherwise `webfetch` on the official documentation | API details, specifications |
-| Academic | `websearch`, then `webfetch` on the papers and indexes it finds | Research papers, reviews |
+| Academic | Exa's `web_search_exa` (category filter) where configured; otherwise `websearch`, then `webfetch` on the papers and indexes it finds | Research papers, reviews |
 | Code examples | The grep.app MCP server's `grep_app_searchGitHub`, if installed; otherwise `websearch` for repositories and `webfetch` on their files | Usage patterns, adoption |
 | Project files | `read`, `glob`, `grep` | Internal context, existing decisions |
 | Domain | The user's domain research tools (for example a case-law MCP server) | Domain-specific sources |

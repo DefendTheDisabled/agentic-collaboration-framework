@@ -18,21 +18,11 @@ Load when: (1) deploying a plugin/application that works in tests but fails in p
 
 **Bind code and runtime isolation.** A linked checkout does not isolate XDG state or databases. Record its canonical repo/revision together with the non-production launcher, project scope, XDG/state paths, ports, and supervisor in the workspace manifest; clean only that bound environment. See `/sub-workspace-hygiene` for the manifest and `/sub-instance-interlink` for launch mechanics.
 
-### 1. Create the environment
+### 1. Choose the test environment
 
-```
-testing/<project>-test-env/
-  <project-name>/     # Real project data (NOT synthetic)
-  config/opencode/    # Isolated XDG_CONFIG_HOME
-  state/              # Isolated XDG_STATE_HOME
-  share/              # Isolated XDG_DATA_HOME
-  cache/              # Isolated XDG_CACHE_HOME
-  test-<project>.bat  # Launcher with XDG overrides
-  start-server.ps1    # Background server launcher (writes server.pid)
-  reset-db.ps1        # Clean-slate reset with verification
-```
+For OpenCode, follow the installation's own rules for test homes, where it has them. For a disposable home without credentials, see acf-opencode's `/sub-instance-interlink` → **Owned scratch homes** (in its `references/instance-lifecycle-v2.md`); a test that needs a real provider account runs in a home the user signs in to themselves.
 
-**Critical**: Use REAL project data — not synthetic test files. Real data has the distributions, edge cases, and scale that expose integration bugs.
+**Representative inputs.** While SAMS, ACF's state plugin, was being stabilized, real-world inputs exposed integration bugs that synthetic fixtures missed: backfill timing, buffer overflow with long texts and GPU starvation. That finding is about the inputs a test needs, not permission to copy another home's data or credentials.
 
 **Before setup**, identify from the codebase: the debug env var name, config file path, launcher entrypoint, and database location. Do not guess or use placeholders.
 
@@ -55,8 +45,8 @@ Support three modes in the launcher:
 
 ### 4. Clean-slate protocol
 
-Between test iterations for bug fixes:
-1. Stop the exact isolated server. For an owned scratch home, run `retire-instance` with its exact `--instance` and `--generation` under **Who may stop it** in `/sub-instance-interlink`: `--owner` from your creating receipt for a headless, unhanded-over `agent-task` with no nonreleased client on it; otherwise `--reason` alone after the user's yes (or their declared unavailability), with exact acceptance of every in-use item it reports. For a project-specific launcher that is not Interlink's, use its manifest-bound PID procedure.
+These steps are for authorized resets of disposable state between bug-fix iterations, never for a shared or signed-in home:
+1. Stop the exact isolated server under its launcher's rules. For OpenCode services managed with acf-opencode's Interlink client, see `/sub-instance-interlink` → **Who may stop it** and **Owned scratch homes**. A project-specific PID launcher uses its manifest-bound procedure.
 2. Delete application state (database, WAL, SHM)
 3. Delete debug logs
 4. **VERIFY deletion** (confirm files gone — don't assume)
@@ -66,7 +56,7 @@ Between test iterations for bug fixes:
 
 **When to clean slate vs keep state**: Clean slate for bug fixes (stale corruption masks whether your fix works). Keep existing state for feature verification (e.g., testing search quality against already-embedded data).
 
-**If database is locked**: stop every process positively bound to that isolated environment. Do not kill by port or process name. Verify no exact manifest/lease PID remains. Wait briefly, retry. If still locked, move the isolated state directory aside and restart fresh.
+**If this disposable database is locked**: stop every process positively bound to that isolated environment. Do not kill by port or process name. Verify no exact manifest/lease PID remains. Wait briefly, retry. If still locked, move the isolated state directory aside and restart fresh.
 
 ## Diagnosis Workflow
 
@@ -155,7 +145,7 @@ Place at `Artifacts_Agents/relay-files/`. Update after each phase. All agents re
 | Debug iterations in production | User restarts for each attempt | Build isolated test env (a deliberate pre-merge field test is a different instrument; see `/opencode-recovery-and-field-testing` if installed) |
 | Test against accumulated state | Corruption masks whether fix works | Clean slate for bug fixes |
 | Fix multiple issues at once | Can't tell which fix helped | One issue per cycle |
-| Trust "tests pass" as deploy-ready | Unit tests use mocks | Integration test with real data |
+| Trust "tests pass" as deploy-ready | Unit tests use mocks | Integration test with representative inputs |
 | Single-model analysis | Each model has blind spots | Multi-model with different lenses |
 | Implement without audit | Models take shortcuts | Implement → independent audit → commit |
 | Skip observability | Everything downstream is guessing | Fix debug logging FIRST |

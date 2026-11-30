@@ -223,7 +223,7 @@ When assessment produces findings warranting spec changes:
 1. **Synthesize findings** by severity (foundational → high → medium → low). Cite evidence from specific Associates and analyses.
 2. **Produce a Change Proposal** — a document listing every change by spec section, quoting current text, providing exact replacement text (formulas, SQL, parameters), structured as an implementation checklist.
 3. **Review the CP** before implementation. Task Associates to verify: formulas correct, changes interact properly, nothing missed, framing holds.
-4. **Implement** — load `/spec-dev`, edit the spec in place and raise its version number (no file copy), apply changes, validate with spot-checks, fix propagation misses, commit.
+4. **Implement** — load `/spec-dev`, edit the spec in place and raise its version number (acf-system.md → Versioned Document Updates), apply changes, validate with spot-checks, fix propagation misses, commit.
 5. **Close the loop** — update project state with what was found, changed, NOT changed and why, and what questions remain for the next iteration.
 
 ### When No Change Proposal Is Warranted

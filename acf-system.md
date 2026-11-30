@@ -439,10 +439,10 @@ The SPEC/phase commit patterns above are operational categories. The sub-skill a
 
 **Load `/sub-git-hygiene` for nested-repository/embedded-gitlink decisions or linked-worktree creation, removal, or rehoming.** It single-homes the rare Git mechanics and safety checks.
 
-**Nested repositories and OpenCode's snapshots.** Before running `git init` inside a project, decide the new repository's relationship to the parent through `/sub-git-hygiene`. If it will be versioned on its own rather than as a submodule, first add its root-anchored path to the parent's `.gitignore` and verify the ignore. Otherwise OpenCode's snapshots of the whole project can fail while the nested repository is neither ignored nor committed. OpenCode reports the failure and keeps working, but undo then refuses any range that crosses a step whose snapshot failed; ignoring or committing the nested repository fixes only the snapshots taken after it.
+**OpenCode snapshots and independently versioned nested repositories.** Before creating Git metadata inside an existing parent Git worktree, decide the intended repository relationship through `/sub-git-hygiene`. If the child will be independently versioned rather than a submodule, add its root-anchored path to the parent `.gitignore` and verify the ignore **before** running `git init` or otherwise creating the child `.git` metadata. Otherwise OpenCode's snapshots of the whole parent project can fail while the nested repository is neither ignored nor committed. OpenCode reports the failure and keeps working, but undo cannot restore files across a step whose snapshot failed, and ignoring or committing the nested repository fixes only the snapshots taken after it.
 
-- Snapshots and `/undo`/`/redo` do not cover files inside an ignored nested repository: recover them with that repository's own Git, and with backups as the second means.
-- This governs the order of repository-boundary steps only. It does not authorize deleting Git metadata, making an artificial child commit, or converting an independent repository into a gitlink/submodule.
+- Parent Snapshot and `/undo`/`/redo` do not protect files inside an ignored nested repository. Use that repository's own Git as the primary recovery mechanism and backups as the secondary mechanism; Snapshot remains a workflow helper for project-level intermediary work.
+- This safeguard governs repository-boundary ordering only. It does not authorize deleting Git metadata, making an artificial child commit, or converting an independent repository into a gitlink/submodule.
 
 ### Concurrent Workspace Awareness
 
@@ -455,6 +455,8 @@ There can be multiple agents or the user working in the same codebase concurrent
 The user's global AGENTS.md holds what ACF cannot ship: **User Profile Parameters**, **Platform Notes**, **Authorized Directories** and **Host**. Sections here that depend on this machine, such as workspace hygiene and the state system below, point to Platform Notes.
 
 **State system.** Platform Notes names the installed state system, if any. Where one is installed, its injected guidance governs persistence. An exception to it, or a change of persistence system, requires the user's explicit authorization.
+
+**Who wrote a session message.** A session message's `user` role, or its not being marked `synthetic`, does not show that the user wrote it: in acf-opencode, a task sent through Interlink that starts a session is stored as that session's user message. Before recording words as the user's, check the message itself and any origin the tool you read it with shows; where they leave authorship uncertain, ask the user before attributing the words to them.
 
 # GLOBAL RESTRICTIONS
 

@@ -254,7 +254,7 @@ Each pass **accumulates** knowledge and **focuses** based on prior findings. Don
 - **Diminishing returns**: Each pass adds less than the previous
 - **Consensus**: Multiple perspectives agree
 - **Coverage**: All identified issues explored
-- **Quality threshold**: Output meets defined standard
+- **Quality threshold**: Output meets the standard the objective warrants (what a missed target settles, and what still binds: `/sub-acf-workflows` → *Convergence Signals*)
 - **User checkpoint**: Major decisions may need user input
 
 **Seek the structural argument to converge a divergent panel.** When a multi-agent panel splits on a craft or design choice, ask explicitly for the *structural* argument — what the system's invariants require — rather than the aesthetic or preference-based one. Structural arguments are model-independent: agents converge on what a system's structure demands far faster than on what merely reads better. (Observed: a "keystone-binding" argument — a function-call notice's token must match the protocol it invokes — settled a multi-round terminology debate in a single move, where preference arguments had sprawled.)
@@ -496,14 +496,14 @@ Ask: **"After this cycle completes, will my understanding be more accurate?"** I
 
 | Pattern | Symptom | Remedy |
 |---------|---------|--------|
-| **Over-delegation** | Principal becomes mere router | Reserve synthesis for Principal |
-| **Under-delegation** | Principal drowns in detail | Push heavy lifting to Partner/Assistants |
+| **Over-delegation** | Principal becomes mere router | Keep the synthesis that spans what you delegated |
+| **Under-delegation** | Principal drowns in detail | Push heavy lifting to Partner/Assistants; a Partner can also hold a whole stream and settle the decisions you give it |
 | **Parallel chaos** | Inconsistent, conflicting outputs | Add coordination points, reduce parallelism |
 | **Iteration without progress** | Cycles don't improve output | Define clearer convergence criteria |
 | **Verification theater** | Checking without catching | Use cross-model verification |
 | **Data-only propagation** | Change lands in structured sections but misses narrative | After changing structured data, scan prose sections describing the same entities |
 | **Join-barrier parallelism** | A useful early result is inaccessible until the slowest blocking call returns | Separate dependency topology from return topology; selectively await the current-gate result |
-| **Async without a collection boundary** | Work finishes late, is orphaned, or is never integrated | Assign an owner and explicit collection gate; persist in-flight identity across context boundaries |
+| **Async without a collection boundary** | Work finishes late, is orphaned, or is never integrated | Assign an owner and explicit collection gate; carry across context boundaries what the next context cannot recover (`/sub-acf-workflows` → **In-flight work**) |
 
 **Process-level blind spots**: Agents focused on content can overlook procedural gaps — whether a subagent received the data it needs, whether corrections were actually applied, whether the verification actually checked what it claimed to check. External oversight (from the user or a fresh-perspective agent) catches process integrity issues that are invisible from inside the workflow, because from inside, the process *feels* complete. This is distinct from domain expertise — it's pattern recognition about whether the workflow machinery is functioning correctly.
 

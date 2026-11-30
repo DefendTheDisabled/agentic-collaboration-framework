@@ -114,9 +114,9 @@ For evaluation and analysis tasks where comprehensive findings matter, task agen
 **Mixed-Mode Parallelism / Selective Await**: Independent workstreams share an execution window without necessarily sharing one return barrier. Use sync for the result that gates the current execution frontier; use async for work whose result is required only at a later explicit gate.
 
 - **Dependency first**: Prove the streams can execute independently. If B needs A's result to start, no return mode makes them parallel. Treat shared mutable resources as dependencies.
-- **Selective launch**: When latency is materially asymmetric, launch the long later-gate stream async and record its receipt, then run the current-gate stream sync. Integrate and act on the sync result while async work continues; collect and evaluate the async result at its named gate.
+- **Selective launch**: When latency is materially asymmetric, launch the long later-gate stream async and note its collection gate, then run the current-gate stream sync. Integrate and act on the sync result while async work continues; collect and evaluate the async result at its named gate.
 - **Not duration-first**: "Short = sync, long = async" is a common shape, not the rule. Dependencies and collection gates choose the mode; duration estimates only tune scheduling.
-- **In-flight ledger**: Record task/session ID, owner/agent, scope and write location, expected deliverable or output path, status, and collection gate. Persist the ledger in active state or a handoff before compaction/session boundaries; reconcile every entry before closing the relevant session or phase.
+- **In-flight work**: Task receipts, returns and the session evidence available to you show the work the harness can account for. Across a compaction, handoff or session boundary, carry what they do not: each outstanding result's purpose and collection gate, who can collect it, and any reference the next context cannot recover. Before closing the session or phase, collect, hand on or deliberately release each outstanding result.
 - **Write and capacity safety**: Never use concurrent writers in the same worktree. Isolate worktrees/repos or make one stream read-only. Keep in-flight work within Task/tool concurrency, task-budget, provider, token, and quota limits — async does not create free capacity.
 - **Keep the axes distinct**: Parallel/sequential describes whether work may overlap. Sync/async describes when control returns. Supervised/detached describes observability. Collection gates describe when results must be integrated.
 - **Use the owning protocol**: For interlink-specific mode, monitoring, ledger-recovery, and collection mechanics, load `/sub-instance-interlink`. "Collect" here means receive/retrieve and evaluate by the active harness; notification versus pull is tool-specific.
@@ -183,7 +183,7 @@ Complex work rarely completes in one pass. Each pass accumulates knowledge and f
 - **Diminishing returns**: Each pass adds less than the previous
 - **Consensus**: Multiple perspectives agree
 - **Coverage**: All identified issues explored
-- **Quality threshold**: Output meets defined standard
+- **Quality threshold**: Output meets the standard the objective warrants. A miss against a target or estimate set in advance is evidence about the candidate and about the target or estimate; it does not by itself settle the need. Required checks and authorizations must be satisfied, and binding limits observed, for the action they govern
 - **User checkpoint**: Decision requires user input
 - **Cross-track convergence**: Independent teams using different methodologies reach the same conclusion — strongest available agent-only validation. BUT: check for shared premises before treating as settled. User checkpoint recommended where stakes warrant.
 
@@ -274,7 +274,7 @@ Complex tasks often span multiple Principal sessions. Three mechanisms maintain 
 - **Handoff documents**: Capture orchestration context — file manifests, confirmed decisions, pitfall warnings, sequencing. Update when decisions are made, not later.
 - **Relay files**: Persistent subagent output written to files. Future agents read without regeneration. Load `/sub-relay-files` for schema.
 - **Persistent state**: The project's state system captures decisions and working-model evolution. State captures *what was decided*; handoffs capture *what to do next and how*.
-- **Async in-flight work**: When async work crosses a compaction or session boundary, persist its in-flight ledger — task/session ID, owner, status, output location, and collection gate — in active state or a handoff rather than relying on a transient completion notice; use **Continuation and recovery** under Delegation Essentials for Task-session continuation and missing-return decisions.
+- **Async in-flight work**: When async work crosses a compaction or session boundary, carry in active state or a handoff what **In-flight work** (under Mixed-Mode Parallelism) names; use **Continuation and recovery** under Delegation Essentials for Task-session continuation and missing-return decisions.
 
 **Fresh sessions as quality tool**: Creating in one session, verifying in another avoids accumulated biases and compaction artifacts.
 
@@ -284,8 +284,8 @@ Complex tasks often span multiple Principal sessions. Three mechanisms maintain 
 
 | Pattern | Symptom | Remedy |
 |---------|---------|--------|
-| Over-delegation | Principal becomes mere router | Reserve synthesis for Principal |
-| Under-delegation | Principal drowns in detail | Push heavy lifting to Partner/Assistants |
+| Over-delegation | Principal becomes mere router | Keep the synthesis that spans what you delegated |
+| Under-delegation | Principal drowns in detail | Push heavy lifting to Partner/Assistants; a Partner can also hold a whole stream and settle the decisions you give it |
 | Parallel chaos | Conflicting, inconsistent outputs | Add coordination points; reduce parallelism |
 | Iteration without progress | Cycles don't improve output | Define clearer convergence criteria |
 | Verification theater | Checking without catching | Use cross-model verification |
@@ -294,7 +294,7 @@ Complex tasks often span multiple Principal sessions. Three mechanisms maintain 
 | Planning for Self | Subagent designs workflow within its own permission constraints, not the executor's | Explicitly state whose authority the plan executes under |
 | Locally defensible overgrowth | Each addition has a rationale, but aggregate workflow risk or cost outruns the assurance added | Reassess the frame and architecture; retain safeguards justified by the bounded claim and plausible blast radius |
 | Join-barrier parallelism | A short actionable return is hidden behind the slowest blocking call | Use mixed-mode selective await when dependencies and gates permit |
-| Orphaned async work | In-flight task is forgotten across compaction, handoff, or session close | Maintain and persist a ledger; reconcile at the collection gate |
+| Orphaned async work | In-flight task is forgotten across compaction, handoff, or session close | Carry across the boundary what **In-flight work** names, and account for each outstanding result before closing |
 | Integrating past an unmet gate | Caller treats async as "optional" and finalizes before a required result | Name the collection gate at launch; do not cross it until result or explicit failure disposition |
 | Delegating a malformed frame | Architecture, design, or CP work is delegated before the working-model has matured; the immature frame's error propagates into the delegated scope, and review hardens the wrong frame rather than correcting it | Establish and externalize problem, boundary/general-applicability, and success workflow before delegating; treat an incident as evidence, not automatic scope |
 | Options-inside-the-frame at a workflow-limit halt | Halt report offers ways to continue; never asks which premise the machinery served or who ordered it | Premise audit before options — name the requirements served and how each earned its scope; route the doubtful one (see *When a Workflow Halts on Its Own Limit*) |

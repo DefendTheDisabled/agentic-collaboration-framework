@@ -31,11 +31,11 @@ The launcher gives ACF a home of its own (folders, database and service port), k
 
 **Which folder `acf` commands work on.** Every `acf` command runs OpenCode in a folder: the project folder you name, or the folder you are in. OpenCode then reads `opencode.json` and `opencode.jsonc` files, and `.opencode` folders, which can hold plugins (code OpenCode runs), in that folder and in every folder above it up to the root of its drive; `.claude` and `.agents` folders on that path can supply skills. This is upstream behaviour. Run `acf` only in folders you trust.
 
-`acf` alone or `acf .` uses the folder you are in, and `acf` passes other arguments to OpenCode unchanged, so OpenCode's own commands, such as `acf models`, work as they do with stock OpenCode (the launcher guide's [*Commands*](https://github.com/DefendTheDisabled/acf-opencode/blob/v2.2.5-acf.1/docs/acf/launcher.md#commands)).
+`acf` alone or `acf .` uses the folder you are in, and `acf` passes other arguments to OpenCode unchanged, so OpenCode's own commands, such as `acf models`, work as they do with stock OpenCode (the launcher guide's [*Commands*](https://github.com/DefendTheDisabled/acf-opencode/blob/v2.2.5-acf.2/docs/acf/launcher.md#commands)).
 
 Checking out the release before install makes the launcher you install that release's own, not the default branch's.
 
-The launcher guide's [*Configuration and the ISC console*](https://github.com/DefendTheDisabled/acf-opencode/blob/v2.2.5-acf.1/docs/acf/launcher.md#configuration-and-the-isc-console) and [*Limits*](https://github.com/DefendTheDisabled/acf-opencode/blob/v2.2.5-acf.1/docs/acf/launcher.md#limits) say which `OPENCODE_CONFIG_CONTENT` documents the launcher keeps and which settings in the service's saved `env` make it refuse. `OPENCODE_CONFIG_CONTENT` is an environment variable that carries a configuration document itself rather than the path of a file; the launcher adds the skills bundled with the build it runs, its `acf/skills`, through it each time it starts that build.
+The launcher guide's [*Configuration and the ISC console*](https://github.com/DefendTheDisabled/acf-opencode/blob/v2.2.5-acf.2/docs/acf/launcher.md#configuration-and-the-isc-console) and [*Limits*](https://github.com/DefendTheDisabled/acf-opencode/blob/v2.2.5-acf.2/docs/acf/launcher.md#limits) say which `OPENCODE_CONFIG_CONTENT` documents the launcher keeps and which settings in the service's saved `env` make it refuse. `OPENCODE_CONFIG_CONTENT` is an environment variable that carries a configuration document itself rather than the path of a file; the launcher adds the skills bundled with the build it runs, its `acf/skills`, through it each time it starts that build.
 
 ## Step 4: Configure
 

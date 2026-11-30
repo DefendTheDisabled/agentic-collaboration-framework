@@ -144,9 +144,10 @@ Thumbs.db
 # Logs
 *.log
 
-# SAMS state: only in a project that uses SAMS. SAMS keeps its records in .state/,
-# creates .state/.gitignore itself and never edits this file; this line also keeps
-# .state/ out of a commit made before SAMS first runs. Omit it otherwise.
+# SAMS local state, where SAMS is deployed; without SAMS, this line ignores
+# any other .state/ folder. SAMS writes .state/.gitignore itself after it
+# opens the database and never edits this file; this line also keeps .state/
+# ignored before that file exists, or if SAMS cannot write it.
 .state/
 
 # Artifacts_Data/: large data that cannot be regenerated, backed up but kept out
