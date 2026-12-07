@@ -44,7 +44,7 @@ For relays and handoffs, use the same factors. A cancelled handoff with no remai
 
 ## Promote before purge
 
-When durable signal sits inside transient bulk, move the exact evidence or a fidelity-preserving synthesis into the right durable/searchable home, preserve provenance, verify future consumers can act without the bulk, then clean through its owner. When exact evidence matters, retain the exact report or a stable reference rather than smoothing it into an unverifiable summary.
+When durable signal sits inside transient bulk, move the exact evidence or a fidelity-preserving synthesis into the right durable/searchable home, preserve provenance, verify future consumers can act without the bulk and, where the home is Git, that what you promoted is committed and any exact copy is byte-identical to its original, then clean through its owner. When exact evidence matters, retain the exact report or a stable reference rather than smoothing it into an unverifiable summary.
 
 ## Applying the decision at closeout
 
@@ -52,7 +52,7 @@ After deciding the artifact's utility:
 
 - preserve or promote the useful content in the selected home;
 - repair or retire references that would otherwise break;
-- use `/sub-git-hygiene` for worktree removal and the external parent for child/test roots;
+- use `/sub-git-hygiene` for worktree removal, and for a child/test root its parent or owner, through `scripts/remove-test-root.ps1` (`SKILL.md` → *Remove a plain test root*);
 - report cleanup failure separately from the primary task/test result; and
 - hand unresolved material to a named owner.
 

@@ -3,7 +3,7 @@
 
 ## Envelope
 
-The canonical repository remains at its established project path. The envelope contains only a registered linked checkout and its sidecar metadata; allocating the envelope relocates neither the repository nor its Git history. `/sub-git-hygiene` owns removal effects and safeguards—delete the envelope only after that procedure verifies that the linked checkout and its Git registration are gone.
+The canonical repository remains at its established project path. The envelope contains only a registered linked checkout and its sidecar metadata; allocating the envelope relocates neither the repository nor its Git history. `/sub-git-hygiene` owns removal effects and safeguards—remove the envelope only after that procedure verifies that the linked checkout and its Git registration are gone, as a plain test root whose marker is this manifest, once the manifest records a `closed` or `abandoned` status and its disposition (`SKILL.md` → *Remove a plain test root*).
 
 A worktree lives inside an envelope so its lifecycle metadata doesn't pollute the checkout's Git status:
 

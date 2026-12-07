@@ -215,6 +215,23 @@ namespace Acf.WorktreeCleanup
         public ulong MountId { get; set; }
         public bool MountRoot { get; set; }
     }
+
+    // One no-follow observation of an entry, for remove-test-root.ps1. Kind is "directory",
+    // "file" or "reparse" on Windows; "directory", "file", "symlink" or "other" on Linux.
+    // WriteTime is FILETIME ticks on Windows and nanoseconds since the epoch on Linux.
+    public sealed class EntryMetadata
+    {
+        public string Kind { get; set; }
+        public uint Attributes { get; set; }
+        public uint Tag { get; set; }
+        public long Size { get; set; }
+        public long WriteTime { get; set; }
+        public uint LinkCount { get; set; }
+        public string VolumeSerial { get; set; }
+        public string FileId { get; set; }
+        public ulong MountId { get; set; }
+        public bool MountRoot { get; set; }
+    }
 }
 '@
   $cleanupWindowsSource = @'
@@ -255,6 +272,28 @@ namespace Acf.WorktreeCleanup
     {
         public uint FileAttributes;
         public uint ReparseTag;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct FILE_STANDARD_INFO
+    {
+        public long AllocationSize;
+        public long EndOfFile;
+        public uint NumberOfLinks;
+        public byte DeletePending;
+        public byte Directory;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct FILE_DISPOSITION_INFO
+    {
+        public byte DeleteFile;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct FILE_DISPOSITION_INFO_EX
+    {
+        public uint Flags;
     }
 
     public static class Native
@@ -628,6 +667,269 @@ namespace Acf.WorktreeCleanup
             string nativePath = ToExtendedLocalPath(path);
             bool ok = directory ? RemoveDirectoryW(nativePath) : DeleteFileW(nativePath);
             return ok ? 0 : Marshal.GetLastWin32Error();
+        }
+
+        // ---- remove-test-root.ps1 only. Cleanup and the root-link command never call these.
+        private const uint GENERIC_READ = 0x80000000;
+        private const uint GENERIC_WRITE = 0x40000000;
+        private const int FILE_STANDARD_INFO_CLASS = 1;
+        private const int FILE_DISPOSITION_INFO_CLASS = 4;
+        private const int FILE_DISPOSITION_INFO_EX_CLASS = 21;
+        private const uint FILE_DISPOSITION_FLAG_DELETE = 0x00000001;
+        private const uint FILE_DISPOSITION_FLAG_IGNORE_READONLY_ATTRIBUTE = 0x00000010;
+        private const uint FILE_ATTRIBUTE_READONLY = 0x00000001;
+        public const int ObservedEntryChanged = 0x30000000;
+
+        [DllImport("kernel32.dll", EntryPoint = "SetFileInformationByHandle", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetFileDispositionInformationExByHandle(
+            SafeFileHandle file,
+            int informationClass,
+            ref FILE_DISPOSITION_INFO_EX information,
+            uint bufferSize);
+
+        [DllImport("kernel32.dll", EntryPoint = "GetFileInformationByHandleEx", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetFileStandardInformationByHandleEx(
+            SafeFileHandle file,
+            int informationClass,
+            ref FILE_STANDARD_INFO information,
+            uint bufferSize);
+
+        [DllImport("kernel32.dll", EntryPoint = "SetFileInformationByHandle", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetFileDispositionInformationByHandle(
+            SafeFileHandle file,
+            int informationClass,
+            ref FILE_DISPOSITION_INFO information,
+            uint bufferSize);
+
+        // The exclusive open: read, write and delete access with no sharing, on the entry itself
+        // (a link is opened, never followed). It reads and writes nothing. It fails with a sharing
+        // violation (32) while another process holds the entry open in any sharing mode, has it as
+        // its working directory, or has it mapped as a loaded module. A ReadOnly entry cannot be
+        // opened for write, so it is opened for read and delete only; that open still conflicts
+        // with any open handle and working directory, but not with a loaded module.
+        private static SafeFileHandle OpenExclusive(string path, bool readOnly, out int error)
+        {
+            SafeFileHandle handle = CreateFileW(
+                ToExtendedLocalPath(path),
+                readOnly ? GENERIC_READ | DELETE : GENERIC_READ | GENERIC_WRITE | DELETE,
+                0,
+                IntPtr.Zero,
+                OPEN_EXISTING,
+                FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+                IntPtr.Zero);
+            if (handle.IsInvalid)
+            {
+                error = Marshal.GetLastWin32Error();
+                handle.Dispose();
+                return null;
+            }
+            error = 0;
+            return handle;
+        }
+
+        // The exclusive open of a junction: attribute and delete access with no sharing, on the
+        // junction itself, never followed. A junction is never read into: its checks (attributes,
+        // tag, identity, final path, reparse data) need attribute access only and its deletion
+        // needs DELETE, so a junction whose ACL denies listing, as Windows' and Edge's
+        // compatibility junctions do, still opens. Sharing nothing, it conflicts with exactly the
+        // handles the full open conflicts with: any handle with read, write, execute or delete
+        // access, in any sharing mode. Handles with only attribute or control access conflict
+        // with neither.
+        private const uint SYNCHRONIZE = 0x00100000;
+        private static SafeFileHandle OpenJunctionExclusive(string path, out int error)
+        {
+            SafeFileHandle handle = CreateFileW(
+                ToExtendedLocalPath(path),
+                FILE_READ_ATTRIBUTES | DELETE | SYNCHRONIZE,
+                0,
+                IntPtr.Zero,
+                OPEN_EXISTING,
+                FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+                IntPtr.Zero);
+            if (handle.IsInvalid)
+            {
+                error = Marshal.GetLastWin32Error();
+                handle.Dispose();
+                return null;
+            }
+            error = 0;
+            return handle;
+        }
+
+        private static EntryMetadata ReadMetadata(SafeFileHandle handle, string path)
+        {
+            FILE_BASIC_INFO basic = new FILE_BASIC_INFO();
+            if (!GetFileBasicInformationByHandleEx(handle, FILE_BASIC_INFO_CLASS, ref basic, (uint)Marshal.SizeOf<FILE_BASIC_INFO>()))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Unable to read entry times and attributes: " + path);
+            FILE_ATTRIBUTE_TAG_INFO tag = new FILE_ATTRIBUTE_TAG_INFO();
+            if (!GetFileAttributeTagInformationByHandleEx(handle, FILE_ATTRIBUTE_TAG_INFO_CLASS, ref tag, (uint)Marshal.SizeOf<FILE_ATTRIBUTE_TAG_INFO>()))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Unable to read entry reparse tag: " + path);
+            FILE_STANDARD_INFO standard = new FILE_STANDARD_INFO();
+            if (!GetFileStandardInformationByHandleEx(handle, FILE_STANDARD_INFO_CLASS, ref standard, (uint)Marshal.SizeOf<FILE_STANDARD_INFO>()))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Unable to read entry size and link count: " + path);
+            FILE_ID_INFO id = new FILE_ID_INFO { FileId = new FILE_ID_128 { Identifier = new byte[16] } };
+            if (!GetFileInformationByHandleEx(handle, FILE_ID_INFO_CLASS, ref id, (uint)Marshal.SizeOf<FILE_ID_INFO>()))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Unable to read entry identity: " + path);
+            uint attributes = basic.FileAttributes;
+            bool reparse = (attributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+            string kind = reparse ? "reparse" : (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0 ? "directory" : "file";
+            return new EntryMetadata
+            {
+                Kind = kind,
+                Attributes = attributes,
+                Tag = reparse ? tag.ReparseTag : 0,
+                Size = kind == "file" ? standard.EndOfFile : 0,
+                WriteTime = basic.LastWriteTime,
+                LinkCount = standard.NumberOfLinks,
+                VolumeSerial = id.VolumeSerialNumber.ToString("X16"),
+                FileId = Convert.ToHexString(id.FileId.Identifier),
+                MountId = 0,
+                MountRoot = false
+            };
+        }
+
+        public static EntryMetadata GetEntryMetadata(string path)
+        {
+            using (SafeFileHandle handle = OpenNoFollow(path))
+                return ReadMetadata(handle, path);
+        }
+
+        // 0 when the exclusive open succeeds (the handle is closed at once), else its Win32 error.
+        public static int ProbeExclusiveAccess(string path, bool readOnly)
+        {
+            int error;
+            SafeFileHandle handle = OpenExclusive(path, readOnly, out error);
+            if (handle != null) handle.Dispose();
+            return error;
+        }
+
+        // The same for a junction, through its attribute-and-delete open.
+        public static int ProbeJunctionExclusiveAccess(string path)
+        {
+            int error;
+            SafeFileHandle handle = OpenJunctionExclusive(path, out error);
+            if (handle != null) handle.Dispose();
+            return error;
+        }
+
+        // Reads at most maxBytes + 1 bytes of an ordinary file through one no-follow handle whose
+        // kind and identity are checked first. Throws on any other kind, a changed identity, or
+        // an open failure.
+        public static byte[] ReadControlFile(string path, int maxBytes, string expectedVolumeSerial, string expectedFileId, ulong expectedMountId)
+        {
+            SafeFileHandle handle = CreateFileW(
+                ToExtendedLocalPath(path),
+                GENERIC_READ,
+                FILE_SHARE_READ,
+                IntPtr.Zero,
+                OPEN_EXISTING,
+                FILE_FLAG_OPEN_REPARSE_POINT,
+                IntPtr.Zero);
+            if (handle.IsInvalid)
+            {
+                int error = Marshal.GetLastWin32Error();
+                handle.Dispose();
+                throw new Win32Exception(error, "Unable to open a control file without following it: " + path);
+            }
+            using (FileStream stream = new FileStream(handle, FileAccess.Read, 1, false))
+            {
+                EntryMetadata observed = ReadMetadata(handle, path);
+                if (observed.Kind != "file")
+                    throw new InvalidDataException("A control file is not an ordinary file: " + path);
+                if (!string.Equals(observed.VolumeSerial, expectedVolumeSerial, StringComparison.Ordinal) ||
+                    !string.Equals(observed.FileId, expectedFileId, StringComparison.Ordinal))
+                    throw new InvalidDataException("A control file is not the entry the inventory observed: " + path);
+                byte[] buffer = new byte[maxBytes + 1];
+                int count = 0;
+                while (count < buffer.Length)
+                {
+                    int read = stream.Read(buffer, count, buffer.Length - count);
+                    if (read == 0) break;
+                    count += read;
+                }
+                byte[] result = new byte[count];
+                Array.Copy(buffer, result, count);
+                return result;
+            }
+        }
+
+        // The reparse buffer exactly as FSCTL_GET_REPARSE_POINT returns it on this handle: tag,
+        // and for a junction its substitute and print names.
+        private static byte[] ReadReparseRaw(SafeFileHandle handle, string path)
+        {
+            byte[] buffer = new byte[16 * 1024];
+            uint returned;
+            if (!DeviceIoControl(handle, FSCTL_GET_REPARSE_POINT, IntPtr.Zero, 0, buffer, (uint)buffer.Length, out returned, IntPtr.Zero))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Unable to read reparse metadata: " + path);
+            byte[] result = new byte[returned];
+            Array.Copy(buffer, result, (int)returned);
+            return result;
+        }
+
+        public static byte[] GetReparseRaw(string path)
+        {
+            using (SafeFileHandle handle = OpenNoFollow(path))
+                return ReadReparseRaw(handle, path);
+        }
+
+        // Deletes one inventoried entry through its own exclusive handle (for an entry inventoried
+        // as a junction, the attribute-and-delete open; for any other, the full one). On that handle, before
+        // marking it for deletion: the kind and reparse tag must be as inventoried, and for a
+        // reparse point its reparse data byte for byte; the identity must match; the final
+        // volume-GUID path must equal expectedPhysicalPath ordinally (no junction, move or swap
+        // has redirected the name); the ReadOnly attribute must be as observed; and for a file the
+        // size and last write time must match. A ReadOnly entry is marked with
+        // FILE_DISPOSITION_FLAG_IGNORE_READONLY_ATTRIBUTE: its name goes without the attribute
+        // ever being cleared, so other hard links to it keep it. The name goes when the handle
+        // closes; no other handle can exist while it is held. Returns 0, ObservedEntryChanged, or
+        // a Win32 error.
+        public static int DeleteObservedExclusive(string path, string expectedVolumeSerial, string expectedFileId, string expectedPhysicalPath, bool readOnly, bool compareFileFields, long expectedSize, long expectedWriteTime, string expectedKind, uint expectedTag, byte[] expectedReparse)
+        {
+            int error;
+            bool junction = string.Equals(expectedKind, "reparse", StringComparison.Ordinal) && expectedTag == IO_REPARSE_TAG_MOUNT_POINT;
+            SafeFileHandle handle = junction ? OpenJunctionExclusive(path, out error) : OpenExclusive(path, readOnly, out error);
+            if (handle == null) return error;
+            using (handle)
+            {
+                EntryMetadata observed;
+                string physical;
+                byte[] reparse = null;
+                try
+                {
+                    observed = ReadMetadata(handle, path);
+                    physical = ReadFinalPhysicalPath(handle, path);
+                    if (observed.Tag != 0) reparse = ReadReparseRaw(handle, path);
+                }
+                catch (Win32Exception failure) { return failure.NativeErrorCode; }
+                catch (InvalidDataException) { return ObservedEntryChanged; }
+                if (!string.Equals(observed.Kind, expectedKind, StringComparison.Ordinal) || observed.Tag != expectedTag)
+                    return ObservedEntryChanged;
+                if ((reparse == null) != (expectedReparse == null) ||
+                    (reparse != null && !((ReadOnlySpan<byte>)reparse).SequenceEqual(expectedReparse)))
+                    return ObservedEntryChanged;
+                if (!string.Equals(observed.VolumeSerial, expectedVolumeSerial, StringComparison.Ordinal) ||
+                    !string.Equals(observed.FileId, expectedFileId, StringComparison.Ordinal) ||
+                    !string.Equals(physical, expectedPhysicalPath, StringComparison.Ordinal))
+                    return ObservedEntryChanged;
+                if (compareFileFields && (observed.Size != expectedSize || observed.WriteTime != expectedWriteTime))
+                    return ObservedEntryChanged;
+                if (((observed.Attributes & FILE_ATTRIBUTE_READONLY) != 0) != readOnly)
+                    return ObservedEntryChanged;
+                if (readOnly)
+                {
+                    FILE_DISPOSITION_INFO_EX dispositionEx = new FILE_DISPOSITION_INFO_EX { Flags = FILE_DISPOSITION_FLAG_DELETE | FILE_DISPOSITION_FLAG_IGNORE_READONLY_ATTRIBUTE };
+                    if (!SetFileDispositionInformationExByHandle(handle, FILE_DISPOSITION_INFO_EX_CLASS, ref dispositionEx, (uint)Marshal.SizeOf<FILE_DISPOSITION_INFO_EX>()))
+                        return Marshal.GetLastWin32Error();
+                    return 0;
+                }
+                FILE_DISPOSITION_INFO disposition = new FILE_DISPOSITION_INFO { DeleteFile = 1 };
+                if (!SetFileDispositionInformationByHandle(handle, FILE_DISPOSITION_INFO_CLASS, ref disposition, (uint)Marshal.SizeOf<FILE_DISPOSITION_INFO>()))
+                    return Marshal.GetLastWin32Error();
+                return 0;
+            }
         }
 
         public static int MoveNoReplace(string source, string destination)

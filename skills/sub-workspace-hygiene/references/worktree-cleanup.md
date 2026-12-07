@@ -296,7 +296,7 @@ deleted or overwritten.
 
 ## Stopping writers
 
-On Windows the command refuses rather than forcing when a process holds a file in the target. On Linux an open file does not stop deletion, so a live writer can lose its files or recreate them mid-cleanup. Establishing quiescence is the caller's job, and it is a concrete act: end the processes holding things under the exact worktree path — or wait for them, or hand them to their owner.
+On Windows the command refuses rather than forcing when a holder blocks deletion, but a handle opened with delete sharing does not block it: it can let the file's name be deleted before its holder closes it. On Linux an open file does not stop deletion, so a live writer can lose its files or recreate them mid-cleanup. Establishing quiescence is the caller's job, and it is a concrete act: end the processes holding things under the exact worktree path — or wait for them, or hand them to their owner.
 
 **Three mechanisms block deletion. No single enumeration sees all of them.**
 

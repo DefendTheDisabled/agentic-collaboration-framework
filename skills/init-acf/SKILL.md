@@ -13,8 +13,9 @@ Set up the Agentic Collaboration Framework by creating:
 1. **Project-level AGENTS.md** — Static project reference (structure, conventions, build commands)
 2. **State-persistence setup** — Where a state system is deployed, follow its setup/onboarding guidance; otherwise establish how the project will maintain persistent understanding (global *State Persistence and Working Models*)
 3. **`.gitignore` entries, proposed** — in a Git repository, the entries of the baseline below that the project needs, written once the user approves them
-4. **`.gitattributes`, proposed** — in a new Git repository with no commits and no `.gitattributes`, byte-stable Git handling, so checkout performs no end-of-line conversion, written once the user approves it
+4. **`.gitattributes`, proposed** — byte-stable Git handling, so checkout performs no end-of-line conversion: created once the user approves it, where the repository has none and tracks no upstream project, and kept only where it restates no stored file (`## .gitattributes`)
 5. **Directory structure**, unless the project's `AGENTS.md` names other locations for these artifacts — `Artifacts_Agents/`, `Artifacts_User/`, and optionally `Artifacts_Agents/relay-files/`; for a project that files non-SPEC change proposals, `Artifacts_Agents/proposals/pending/` and `Artifacts_Agents/proposals/archived/`; and, only for a project with a separate SPEC-update pipeline, `update_SPEC/pending/` and `update_SPEC/archive/`. `Artifacts_Data/` is not created here: its ignore line is in the `.gitignore` baseline below, and the folder and its index are created when the project first keeps data there (acf-system.md, Artifact Directories)
+6. **The root commit** — made from `.gitignore` and `.gitattributes` when the project has no commits, and marked with a tag and a note, since OpenCode v2 can use it as the project's ID (`## The root commit`)
 
 An existing project-level AGENTS.md makes the static-reference work a **refresh**. It does not establish or change how the project persists understanding.
 
@@ -161,12 +162,11 @@ Thumbs.db
 
 ## .gitattributes
 
-**Take the first branch that matches and stop there. The branches are mutually exclusive by construction — each one assumes the preceding ones did not match.**
+**Take the first branch that matches. The branches are mutually exclusive by construction — each one assumes the preceding ones did not match.**
 
-1. **Does this repository track an upstream project?** → **Leave it unchanged.** It takes whatever upstream provides; a divergent `.gitattributes` is permanent rebase friction.
-2. **Otherwise, does it already have commits** (`git rev-parse --verify HEAD` succeeds)? → **This is retrofit work, not initialization: do not create or edit the file here.** Report what is actually present rather than assuming — if a root `.gitattributes` exists, report its end-of-line-relevant rules, since the repository may already be byte-stable or may need only a partial reconciliation; if none exists, report the repository as byte-unstable. Either way, leave any per-repository retrofit to a separate, authorized change: adding the attribute to a repository with history requires an accompanying `git add --renormalize` commit that restates blobs and reattributes `git blame`, a deliberate history-affecting act. **This applies whether or not the project has an `AGENTS.md`**: an established repository entering ACF for the first time is exactly the case that would otherwise slip through.
-3. **Otherwise — no commits — does a `.gitattributes` already exist?** → **Leave it unchanged**; never replace or edit the file here, and report its end-of-line-relevant rules. Only if the user asks for a different default, first check the effective `text` and `eol` policy, including `eol`-only rules and rules from any other attributes file, then propose a scoped change and apply it once the user approves. A leading `* -text` is not neutral: Git overrides attributes one at a time, `-text` sets `text` to false, and an `eol` attribute turns on conversion only where `text` is unspecified, so a later rule that sets only `eol=lf` would stop converting. Existing rules may be load-bearing — one repository in this workspace pins an externally approved package byte-for-byte through per-path rules.
-4. **Otherwise — no commits and no `.gitattributes`** → propose creating it at the project root with this single rule, and create it once the user approves:
+1. **Does this repository track an upstream project?** → **Leave it unchanged**; the rest of this section does not apply. It takes whatever upstream provides; a divergent `.gitattributes` is permanent rebase friction.
+2. **Otherwise, does a `.gitattributes` already exist?** → **Leave it unchanged**; never replace or edit the file here, and report its end-of-line-relevant rules. Only if the user asks for a different default, first check the effective `text` and `eol` policy, including `eol`-only rules and rules from any other attributes file, then propose a scoped change and apply it once the user approves. A leading `* -text` is not neutral: Git overrides attributes one at a time, `-text` sets `text` to false, and an `eol` attribute turns on conversion only where `text` is unspecified, so a later rule that sets only `eol=lf` would stop converting. Existing rules may be load-bearing — one repository in this workspace pins an externally approved package byte-for-byte through per-path rules.
+3. **Otherwise** → propose creating it at the project root with this single rule, and create it once the user approves:
 
 ```
 # Git performs no end-of-line conversion in this repository: line endings are
@@ -182,13 +182,31 @@ Thumbs.db
 * -text
 ```
 
+**Then, if you created the file (branch 3) and the repository already has commits** (`git rev-parse --verify HEAD` succeeds), what the rule would change decides whether this is initialization or retrofit. Begin with no uncommitted changes to tracked files, since they would be staged below too: commit any that are yours first, not a stash, whose restore rewrites line endings on this machine. Run `git add .gitattributes` and `git add --renormalize .`, then list the staged files (`git diff --cached --name-only`):
+
+- **Only `.gitattributes`** → the rule restates no stored file: commit it. Nothing staged means the file already had the rule.
+- **Any other file** → **this is retrofit work, not initialization.** Unstage everything and put `.gitattributes` back as it was (delete it if you created it). Report what is actually present: if a root `.gitattributes` existed, its end-of-line-relevant rules, since the repository may already be byte-stable or may need only a partial reconciliation; if none existed, that the repository is byte-unstable. Either way, leave any per-repository retrofit to a separate, authorized change: adding the attribute where it restates stored files needs an accompanying `git add --renormalize` commit that restates their blobs and reattributes `git blame`, a deliberate history-affecting act. **This applies whether or not the project has an `AGENTS.md`**: an established repository entering ACF for the first time is exactly the case that would otherwise slip through.
+
 **Why at creation.** Where `core.autocrlf=true` is set and no applicable attributes override it, Git rewrites line endings whenever it writes a file to disk. A file's bytes — and its SHA-256 — then change on any checkout, reset, or clone, with no content change and nothing for `git status` to report. Any check that compares hashes, and any tool that compares deployed content byte-for-byte, is unsound in such a repository. Shebang-bearing scripts are worse than unsound: `#!/bin/bash\r` is not a valid interpreter. The rule stops Git's own conversion; it does not normalize line endings, so a file written with CRLF keeps them.
 
-At creation this costs nothing — no blobs to restate, no `git blame` to disturb, no acceptance test. **Retrofitting it later costs all three.**
+While the rule restates no stored file, adding it costs nothing — no blobs to restate, no `git blame` to disturb, no acceptance test. **Retrofitting it later costs all three.**
 
 **Exception**: a repository that tracks an upstream project takes whatever upstream provides; a divergent `.gitattributes` is permanent rebase friction.
 
-**Never retroactive — in refresh mode or in initial setup.** The gate above keys on **existing history**, not on mode, because ACF initialization and repository creation are different events: an established repository can be initialized into ACF for the first time, and it must not receive this file as a side effect of that. If a repository has commits and no `.gitattributes`, report it and stop. Any per-repository retrofit is a separate, authorized change.
+**Never retroactive — in refresh mode or in initial setup.** The gate above keys on **what the rule would change**, not on mode or on whether commits exist. A project's first commits, made before /init-acf ran, usually hold nothing the rule restates, so it goes in as initialization; an established repository initialized into ACF for the first time must not have its files restated as a side effect. Any per-repository retrofit is a separate, authorized change.
+
+---
+
+## The root commit
+
+While a Git project has no remote, OpenCode v2 takes the project's ID from its root commit (the lowest-sorting root, if a merge brought in more than one), unless the repository holds a legacy `.git/opencode` file from v1. Amending, rebasing or squashing the root, or merging in an unrelated history whose root sorts lower, therefore gives the project a new ID, and its existing sessions stay under the old one. The root commit, its tag and its note, like the commit in `## .gitattributes`, are Git operations under *Commit Authority and Discretion* in `acf-system.md`: make them where a user-confirmed Git Authority record covers this project, or the user asks for them now; otherwise propose them.
+
+- **No commits yet:** make the root commit from `.gitignore` and `.gitattributes` alone, with the subject `Project root (OpenCode project ID): never amend, rebase or squash`. Commit the rest of the setup after it.
+- **Then, and wherever a root is not yet marked**, whether or not the project has a remote now, mark it without changing it, with an annotated tag and a note. `<root>` is the lowest-sorting hash `git rev-list --max-parents=0 HEAD` prints:
+  - `git tag -a opencode-project-root <root> -m "OpenCode project root: never amend, rebase or squash this commit"`
+  - `git notes add -m "OpenCode project root: while this repository has no remote, OpenCode v2 uses this commit's hash as the project's ID. Never amend, rebase or squash it." <root>`
+
+  Leave an existing tag or note in place, and add whichever is missing.
 
 ---
 
@@ -200,7 +218,8 @@ When project-level AGENTS.md already exists:
 2. Preserve unrecognized sections verbatim. Within recognized sections, preserve content the scan cannot reconstruct or that project guidance/provenance marks as user-controlled; absence of such a marker does not itself establish edit authority. If authority to edit the specific content or the intended change is ambiguous, present the proposed diff and ask before changing it.
 3. Add one dated update note, using `/sub-datetime-protocol` for a verified timestamp: `<!-- Updated by init-acf ([executing-agent]) on [verified timestamp] -->`. Update the existing note in place; do not stack repeated update comments.
 4. Do not alter how the project persists understanding during a static refresh.
-5. If the project has no `.gitattributes`, note it and stop there — see `## .gitattributes`, whose gate keys on existing history rather than on refresh mode.
+5. If the project has no `.gitattributes`, follow `## .gitattributes`: its gate keys on what the rule would change, not on refresh mode.
+6. Mark the root commit if it is not yet marked (`## The root commit`).
 
 ---
 
